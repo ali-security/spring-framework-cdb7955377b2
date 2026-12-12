@@ -298,8 +298,9 @@ public class VersionResourceResolver extends AbstractResourceResolver {
 	 * Identifies invalid resource paths, applying the same rules as
 	 * {@link ResourceHttpRequestHandler#isInvalidPath(String)}: rejects paths
 	 * that contain "WEB-INF" or "META-INF" (in any case), paths that represent
-	 * a URL or would represent one after the leading slash is removed, and paths
-	 * that contain "../" after a call to {@link StringUtils#cleanPath}.
+	 * a URL (including "classpath:", "file:" and "url:" prefix) as is or after
+	 * the leading slash is removed, and paths that contain "../" after a call
+	 * to {@link StringUtils#cleanPath}.
 	 * @param path the path to validate
 	 * @return {@code true} if the path is invalid, {@code false} otherwise
 	 */
@@ -311,7 +312,7 @@ public class VersionResourceResolver extends AbstractResourceResolver {
 			}
 			return true;
 		}
-		if (path.contains(":/")) {
+		if (path.contains(":")) {
 			String relativePath = (path.charAt(0) == '/' ? path.substring(1) : path);
 			if (ResourceUtils.isUrl(relativePath) || relativePath.startsWith("url:")) {
 				if (logger.isTraceEnabled()) {

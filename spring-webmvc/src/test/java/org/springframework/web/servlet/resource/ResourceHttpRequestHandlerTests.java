@@ -369,6 +369,22 @@ public class ResourceHttpRequestHandlerTests {
 	}
 
 	@Test
+	public void invalidPathWithUrlPrefixAndNoSlash() throws Exception {
+		assertTrue(this.handler.isInvalidPath("file:secret.txt"));
+		assertTrue(this.handler.isInvalidPath("/file:secret.txt"));
+		assertTrue(this.handler.isInvalidPath("classpath:secret.txt"));
+		assertTrue(this.handler.isInvalidPath("/classpath:secret.txt"));
+		assertTrue(this.handler.isInvalidPath("url:secret.txt"));
+		assertTrue(this.handler.isInvalidPath("/url:secret.txt"));
+		assertFalse(this.handler.isInvalidPath("foo:bar.css"));
+		assertFalse(this.handler.isInvalidPath("/foo:bar.css"));
+
+		testInvalidPath("file:secret.txt", this.handler);
+		testInvalidPath("classpath:secret.txt", this.handler);
+		testInvalidPath("file%3Asecret.txt", this.handler);
+	}
+
+	@Test
 	public void getVersionedResourceWithProtectedPathAfterVersionRemoved() throws Exception {
 		ResourceHttpRequestHandler handler = new ResourceHttpRequestHandler();
 		handler.setLocations(Arrays.<Resource>asList(

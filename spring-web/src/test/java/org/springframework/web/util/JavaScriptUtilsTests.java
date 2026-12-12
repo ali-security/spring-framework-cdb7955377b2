@@ -64,4 +64,22 @@ public class JavaScriptUtilsTests {
 		assertEquals("\\u003C\\u003E", JavaScriptUtils.javaScriptEscape("<>"));
 	}
 
+	@Test
+	public void escapeBacktick() {
+		assertEquals("\\u0060", JavaScriptUtils.javaScriptEscape("`"));
+	}
+
+	@Test
+	public void escapeDollar() {
+		assertEquals("\\u0024", JavaScriptUtils.javaScriptEscape("$"));
+	}
+
+	@Test
+	public void escapeTemplateLiteralInjection() {
+		String escaped = JavaScriptUtils.javaScriptEscape("`${alert(1)}`");
+		assertEquals("\\u0060\\u0024{alert(1)}\\u0060", escaped);
+		assertFalse(escaped.contains("`"));
+		assertFalse(escaped.contains("${"));
+	}
+
 }

@@ -39,6 +39,8 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.test.MockHttpServletRequest;
 import org.springframework.mock.web.test.MockHttpServletResponse;
 import org.springframework.mock.web.test.MockServletContext;
+import org.springframework.util.DigestUtils;
+import org.springframework.util.FileCopyUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.accept.ContentNegotiationManager;
@@ -351,6 +353,43 @@ public class ResourceHttpRequestHandlerTests {
 		this.response = new MockHttpServletResponse();
 		handler.handleRequest(this.request, this.response);
 		assertEquals(HttpStatus.NOT_FOUND.value(), this.response.getStatus());
+	}
+
+	@Test
+	public void invalidPathWithProtectedDirectoryInDifferentCase() throws Exception {
+		Resource location = new ClassPathResource("test/", getClass());
+		this.handler.setLocations(Collections.singletonList(location));
+
+		testResolvePathWithTraversal(location, "web-inf/secret.txt");
+
+		assertTrue(this.handler.isInvalidPath("web-inf/web.xml"));
+		assertTrue(this.handler.isInvalidPath("WeB-InF/web.xml"));
+		assertTrue(this.handler.isInvalidPath("meta-inf/MANIFEST.MF"));
+		assertTrue(this.handler.isInvalidPath("MeTa-InF/MANIFEST.MF"));
+	}
+
+	@Test
+	public void getVersionedResourceWithProtectedPathAfterVersionRemoved() throws Exception {
+		ResourceHttpRequestHandler handler = new ResourceHttpRequestHandler();
+		handler.setLocations(Arrays.<Resource>asList(
+				new ClassPathResource("test/", getClass()), new ClassPathResource("", getClass())));
+		handler.setResourceResolvers(Arrays.<ResourceResolver>asList(
+				new VersionResourceResolver().addContentVersionStrategy("/**"), new PathResourceResolver()));
+		handler.setServletContext(new TestServletContext());
+		handler.afterPropertiesSet();
+
+		// Request paths that pass the upfront validations, but that would resolve
+		// protected resources if every occurrence of the version were removed
+		String hash = contentHash("test/web-inf/secret.txt");
+		testInvalidPath("web-" + hash + "-inf/secret-" + hash + ".txt", handler);
+
+		hash = contentHash("META-INF/resources/webjars/foo/2.3/foo.txt");
+		testInvalidPath("META-" + hash + "-INF/resources/webjars/foo/2.3/foo-" + hash + ".txt", handler);
+	}
+
+	private String contentHash(String path) throws IOException {
+		Resource resource = new ClassPathResource(path, getClass());
+		return DigestUtils.md5DigestAsHex(FileCopyUtils.copyToByteArray(resource.getInputStream()));
 	}
 
 	@Test
